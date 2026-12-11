@@ -2370,6 +2370,15 @@ public class UL4Test
 		checkOutput("0", T("<?print int(data)?>"), V("data", false));
 		checkOutput("42", T("<?print int(data)?>"), V("data", 42));
 		checkOutput("4", T("<?print int(data)?>"), V("data", 4.2));
+		checkOutput("-4", T("<?print int(data)?>"), V("data", -4.2));
+		checkOutput("2147483647", T("<?print int(data)?>"), V("data", 2147483647.0));
+		checkOutput("-2147483648", T("<?print int(data)?>"), V("data", -2147483648.0));
+		checkOutput("3000000000", T("<?print int(data)?>"), V("data", 3000000000.0));
+		checkOutput("-3000000000", T("<?print int(data)?>"), V("data", -3000000000.5));
+		checkOutput("9223372036854775808", T("<?print int(data)?>"), V("data", 0x1p63));
+		checkOutput("100000000000000000000", T("<?print int(data)?>"), V("data", 1e20));
+		checkOutput("-100000000000000000000", T("<?print int(data)?>"), V("data", -1e20));
+		checkOutput("4", T("<?print int(data)?>"), V("data", 4.2f));
 		checkOutput("42", T("<?print int(data)?>"), V("data", "42"));
 		checkOutput("9999999999", T("<?print int(data)?>"), V("data", "9999999999"));
 		checkOutput("999999999999999999999999", T("<?print int(data)?>"), V("data", "999999999999999999999999"));
@@ -2388,6 +2397,18 @@ public class UL4Test
 	public void function_int_null()
 	{
 		T("<?print int(data)?>").renders(V("data", null));
+	}
+
+	@CauseTest(expectedCause=ArithmeticException.class)
+	public void function_int_inf()
+	{
+		checkOutput("", T("<?print int(data)?>"), V("data", Double.POSITIVE_INFINITY));
+	}
+
+	@CauseTest(expectedCause=ArithmeticException.class)
+	public void function_int_nan()
+	{
+		checkOutput("", T("<?print int(data)?>"), V("data", Double.NaN));
 	}
 
 	@CauseTest(expectedCause=NumberFormatException.class)

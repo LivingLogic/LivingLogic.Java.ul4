@@ -67,7 +67,21 @@ public class Float_ extends AbstractType
 		if (instance instanceof BigDecimal)
 			return ((BigDecimal)instance).toBigInteger();
 		else
-			return ((Number)instance).intValue();
+		{
+			double value = ((Number)instance).doubleValue();
+			if (Double.isNaN(value))
+				throw new ArithmeticException("cannot convert float NaN to integer");
+			else if (Double.isInfinite(value))
+				throw new ArithmeticException("cannot convert float infinity to integer");
+			// Return the smallest type that can hold the truncated value
+			// (``Number.intValue()`` would silently clamp it to 32 bits).
+			else if (Integer.MIN_VALUE <= value && value <= Integer.MAX_VALUE)
+				return (int)value;
+			else if (-0x1p63 <= value && value < 0x1p63)
+				return (long)value;
+			else
+				return new BigDecimal(value).toBigInteger();
+		}
 	}
 
 	@Override

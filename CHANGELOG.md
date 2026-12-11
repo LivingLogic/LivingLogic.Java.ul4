@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.208.1 (2026-12-11)
+
+`int()` no longer clamps a `float` argument to 32 bits: `int(3000000000.0)`
+now returns `3000000000` instead of `2147483647`. For infinity and NaN an
+`ArithmeticException` is thrown.
+
+
 ## 0.208.0 (2026-11-18)
 
 `VSQLQuery.orderByVSQL()` now supports expressions of type `CLOB` in Oracle

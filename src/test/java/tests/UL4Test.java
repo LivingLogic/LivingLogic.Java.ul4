@@ -148,6 +148,54 @@ public class UL4Test
 		}
 	}
 
+	/**
+	An object that searches for its templates in a list of templates (the first
+	template with the requested name wins), and whose view for {@code super}
+	only searches behind the template that called {@code super}.
+	**/
+	private static class ObjectWithSuper implements UL4GetAttr, UL4Super
+	{
+		private ObjectWithSuper self;
+		private List<Template> templates;
+		private int start;
+
+		public ObjectWithSuper(Template... templates)
+		{
+			this.self = this;
+			this.templates = asList(templates);
+			this.start = 0;
+		}
+
+		private ObjectWithSuper(ObjectWithSuper self, int start)
+		{
+			this.self = self;
+			this.templates = self.templates;
+			this.start = start;
+		}
+
+		@Override
+		public Object getAttrUL4(EvaluationContext context, String key)
+		{
+			if (key.startsWith("t_"))
+			{
+				String name = key.substring(2);
+				for (int i = start; i < templates.size(); ++i)
+				{
+					Template template = templates.get(i);
+					if (name.equals(template.getNameUL4()))
+						return new BoundTemplate(self, template);
+				}
+			}
+			return new UndefinedAttribute(this, key);
+		}
+
+		@Override
+		public Object superUL4(EvaluationContext context, Template template)
+		{
+			return new ObjectWithSuper(self, templates.indexOf(template) + 1);
+		}
+	}
+
 	private static class ObjectWithTemplate implements UL4Repr, UL4GetAttr, UL4Call, UL4AddStackFrame
 	{
 		private Object object;
@@ -3532,6 +3580,69 @@ public class UL4Test
 	public void function_istemplate_2_args()
 	{
 		checkOutput("", T("<?print istemplate(1, 2)?>"));
+	}
+
+	@Test
+	public void function_super()
+	{
+		ObjectWithSuper o = new ObjectWithSuper(
+			T("<?ul4 foo(self, x)?>1(<?render super(self).t_foo(x + 1)?>)"),
+			T("<?ul4 bar(self)?>B1"),
+			T("<?ul4 foo(self, x)?>2(<?render super(self).t_foo(x + 1)?>)[<?render super(self).t_bar()?>]"),
+			T("<?ul4 foo(self, x)?>3:<?print x?>"),
+			T("<?ul4 bar(self)?>B2")
+		);
+
+		// Each template continues the search behind itself
+		checkOutput("1(2(3:3)[B2])", T("<?render o.t_foo(1)?>"), V("o", o));
+	}
+
+	@Test
+	public void function_super_in_nested_template()
+	{
+		// A nested template searches behind its outermost template
+		checkOutput(
+			"(2)",
+			T("<?render o.t_foo()?>"),
+			V("o", new ObjectWithSuper(
+				T("<?ul4 foo(self)?><?def inner()?>(<?render super(self).t_foo()?>)<?end def?><?render inner()?>"),
+				T("<?ul4 foo(self)?>2")
+			))
+		);
+
+		// even when it is rendered by another template
+		checkOutput(
+			"(2)",
+			T("<?code inner = o.t_foo()?><?render inner()?>"),
+			V("o", new ObjectWithSuper(
+				T("<?ul4 foo(self)?><?def inner()?>(<?render super(self).t_foo()?>)<?end def?><?return inner?>"),
+				T("<?ul4 foo(self)?>2")
+			))
+		);
+	}
+
+	@CauseTest(expectedCause=ArgumentTypeMismatchException.class)
+	public void function_super_unsupported()
+	{
+		checkOutput("", T("<?print super(data)?>"), V("data", 42));
+	}
+
+	@CauseTest(expectedCause=UnsupportedArgumentNameException.class)
+	public void function_super_bad_kwarg()
+	{
+		checkOutput("", T("<?print super(obj=data)?>"), V("data", null));
+	}
+
+	@CauseTest(expectedCause=MissingArgumentException.class)
+	public void function_super_0_args()
+	{
+		checkOutput("", T("<?print super()?>"));
+	}
+
+	@CauseTest(expectedCause=TooManyArgumentsException.class)
+	public void function_super_2_args()
+	{
+		checkOutput("", T("<?print super(1, 2)?>"));
 	}
 
 	@Test

@@ -581,6 +581,7 @@ public class EvaluationContext implements AutoCloseable, CloseableRegistry
 			"hasattr", FunctionHasAttr.function,
 			"setattr", FunctionSetAttr.function,
 			"dir", FunctionDir.function,
+			"super", FunctionSuper.function,
 			"ul4", ModuleUL4.module,
 			"ul4on", ModuleUL4ON.module,
 			"math", ModuleMath.module,

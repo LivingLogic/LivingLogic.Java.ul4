@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.209.0 (2026-12-22)
+
+Add the UL4 function `super(obj)`, which gives a template that overrides
+another template access to the overridden one: `super(obj)` returns what
+`obj` returns from the method `superUL4()` of the new interface `UL4Super`
+for the template that is currently executing (for a nested template its
+outermost template). For objects that don't implement `UL4Super` the call
+fails.
+
+
 ## 0.208.1 (2026-12-11)
 
 `int()` no longer clamps a `float` argument to 32 bits: `int(3000000000.0)`

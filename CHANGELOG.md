@@ -1,6 +1,6 @@
 # Changelog
 
-## HEAD
+## 0.209.0 (2026-12-22)
 
 Add the UL4 function `super(obj)`, which gives a template that overrides
 another template access to the overridden one: `super(obj)` returns what

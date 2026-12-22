@@ -7,6 +7,7 @@
 package com.livinglogic.ul4;
 
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
@@ -15,12 +16,86 @@ import org.antlr.runtime.RecognitionException;
 
 import com.livinglogic.ul4on.Encoder;
 import com.livinglogic.ul4on.Decoder;
+import com.livinglogic.ul4on.UL4ONSerializable;
 
 import static com.livinglogic.ul4on.Utils.loads;
 import static com.livinglogic.ul4on.Utils.dumps;
 
 public class Tester
 {
+	/**
+	<p>An object that searches for its templates in a list of templates (the
+	first template with the requested name wins), and whose view for
+	{@code super} only searches behind the template that called {@code super}.</p>
+
+	<p>This is the Java version of the class {@code ObjectWithSuper} in the
+	Python UL4 tests ({@code test/test_ul4.py} in XIST), which pass such an
+	object as an UL4ON dump.</p>
+	**/
+	public static class ObjectWithSuper implements UL4GetAttr, UL4Super, UL4ONSerializable
+	{
+		public static final String UL4ONNAME = "de.livinglogic.ul4.test.objectwithsuper";
+
+		private ObjectWithSuper self;
+		private List<Template> templates;
+		private int start;
+
+		public ObjectWithSuper()
+		{
+			this.self = this;
+			this.templates = List.of();
+			this.start = 0;
+		}
+
+		private ObjectWithSuper(ObjectWithSuper self, int start)
+		{
+			this.self = self;
+			this.templates = self.templates;
+			this.start = start;
+		}
+
+		@Override
+		public Object getAttrUL4(EvaluationContext context, String key)
+		{
+			if (key.startsWith("t_"))
+			{
+				String name = key.substring(2);
+				for (int i = start; i < templates.size(); ++i)
+				{
+					Template template = templates.get(i);
+					if (name.equals(template.getNameUL4()))
+						return new BoundTemplate(self, template);
+				}
+			}
+			return new UndefinedAttribute(this, key);
+		}
+
+		@Override
+		public Object superUL4(EvaluationContext context, Template template)
+		{
+			return new ObjectWithSuper(self, templates.indexOf(template) + 1);
+		}
+
+		@Override
+		public String getUL4ONName()
+		{
+			return UL4ONNAME;
+		}
+
+		@Override
+		public void dumpUL4ON(Encoder encoder) throws IOException
+		{
+			encoder.dump(templates);
+		}
+
+		@Override
+		@SuppressWarnings("unchecked")
+		public void loadUL4ON(Decoder decoder) throws IOException
+		{
+			templates = (List<Template>)decoder.load();
+		}
+	}
+
 	public static String readStdIn() throws IOException, UnsupportedEncodingException
 	{
 		StringBuilder buffer = new StringBuilder();
@@ -85,6 +160,7 @@ public class Tester
 	public static void main(String[] args) throws IOException, UnsupportedEncodingException
 	{
 		Template.register4UL4ON();
+		com.livinglogic.ul4on.Utils.register(ObjectWithSuper.UL4ONNAME, id -> new ObjectWithSuper());
 
 		Map<String, Object> data = (Map<String, Object>)loads(readStdIn(), null);
 
